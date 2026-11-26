@@ -26,13 +26,13 @@
 
     public interface IKnowledgeService
     {
-        Task<KnowledgeIngestionResult> IngestAsync(CancellationToken cancellation = default);
-        Task<KnowledgeStatusDto> GetStatusAsync(CancellationToken cancellation = default);
+        Task<KnowledgeIngestionResult> IngestAsync(CancellationToken cancellationToken = default);
+        Task<KnowledgeStatusDto> GetStatusAsync(CancellationToken cancellationToken = default);
 
         Task<IReadOnlyCollection<KnowledgeSearchResult>> SearchAsync(
             string query,
             int limit = 5,
-            CancellationToken cancellation =default
+            CancellationToken cancellationToken =default
             );
     }
         

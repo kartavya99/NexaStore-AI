@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using NexaStore.Application.Abstractions;
 using NexaStore.Application.Catalog;
 using NexaStore.Application.Common;
+using NexaStore.Application.Knowledge;
 using System.ComponentModel;
 
 namespace NexaStore.Infrastructure.AI
@@ -10,6 +11,7 @@ namespace NexaStore.Infrastructure.AI
     public sealed class NexaStoreAiTools(
         IProductService products,
         IInventoryService inventory,
+        IKnowledgeService knowledge,
         AiToolActivityTracker activityTracker,
         ILogger<NexaStoreAiTools> logger)
     {
@@ -18,20 +20,24 @@ namespace NexaStore.Infrastructure.AI
             AIFunctionFactory.Create(
                 (Func<string?, string?, string?, decimal?, int?, int?, bool?, bool?, CancellationToken,
                 Task<ProductSearchToolResult>>)SearchProductsAsync,
-            name: "search_products",
-            description: "Search the live NexaStore product catalog using optional purchasing requirements."),
-              AIFunctionFactory.Create(
-            (Func<Guid, CancellationToken, Task<ProductDetailsLookupToolResult>>)GetProductDetailsAsync,
-            name: "get_product_details",
-            description: "Get current specifications, capabilities, price, and stock for one product ID returned by search_products."),            
+                name: "search_products",
+                description: "Search the live NexaStore product catalog using optional purchasing requirements."),
             AIFunctionFactory.Create(
-            (Func<CancellationToken, Task<IReadOnlyCollection<CategoryToolResult>>>)ListCategoriesAsync,
-            name: "list_product_categories",
-            description: "List the current NexaStore product categories and their slugs."),
+                (Func<Guid, CancellationToken, Task<ProductDetailsLookupToolResult>>)GetProductDetailsAsync,
+                name: "get_product_details",
+                description: "Get current specifications, capabilities, price, and stock for one product ID returned by search_products."),            
             AIFunctionFactory.Create(
-            (Func<Guid, int, CancellationToken, Task<InventoryToolResult>>)CheckInventoryAsync,
-            name: "check_inventory",
-            description: "Check whether a requested quantity of a product is currently available. Use a product ID returned by search_products.")
+                (Func<CancellationToken, Task<IReadOnlyCollection<CategoryToolResult>>>)ListCategoriesAsync,
+                name: "list_product_categories",
+                description: "List the current NexaStore product categories and their slugs."),
+            AIFunctionFactory.Create(
+                (Func<Guid, int, CancellationToken, Task<InventoryToolResult>>)CheckInventoryAsync,
+                name: "check_inventory",
+                description: "Check whether a requested quantity of a product is currently available. Use a product ID returned by search_products."),
+                AIFunctionFactory.Create(
+            (Func<string, int, CancellationToken, Task<KnowledgeSearchToolResult>>)SearchKnowledgeAsync,
+                name: "search_knowledge_base",
+                description: "Search NexaStore PDFs for policies, support guidance, buying advice, customer programs, product manuals, and catalogues. Cite returned sources as [title, p. page].")
             ];
 
         [Description("Search the live NexaStore product catalog using optional purchasing requirements.")]
@@ -48,7 +54,10 @@ namespace NexaStore.Infrastructure.AI
         {
             if(maximumPrice < 0 || minimumRamGb < 0 || minimumVramGb < 0)
             {
-                return new ProductSearchToolResult(0, [], "Price, Ram, and VRAM filters cannot be negative");
+                return new ProductSearchToolResult(
+                    0, 
+                    [], 
+                    "Price, Ram, and VRAM filters cannot be negative");
             }
 
             var result = await products.GetProductsAsync(new ProductSearchRequest(
@@ -101,7 +110,7 @@ namespace NexaStore.Infrastructure.AI
                     product.Category,
                     product.Description,
                     product.Price,
-                    product.Currency,
+                    product.Currency, 
                     product.StockQuantity,
                     product.TechnicalSpecifications,
                     product.Capabilities,
@@ -159,6 +168,30 @@ namespace NexaStore.Infrastructure.AI
             }
         }
 
+        public async Task<KnowledgeSearchToolResult> SearchKnowledgeAsync(
+            [Description("A focused semantic search query describing the information needed.")] string query,
+            [Description("Number of passages to return, from a through 8.")] int limit = 5,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return new KnowledgeSearchToolResult([], "A search query is required");
+            }
+
+            var results = await knowledge.SearchAsync(query, Math.Clamp(limit, 1, 8), cancellationToken);
+            activityTracker.Record("search_knowledge_base", "Searched the indexed NexaStore documents");
+            logger.LogInformation("AI tool search_knowledge_base returned {Count} passages", results.Count);
+            return new KnowledgeSearchToolResult(
+                results.Select(result => new KnowledgePassageToolResult(
+                    result.DocumentTitle,
+                    result.Category,
+                    result.SoucePath,
+                    result.PageNumber,
+                    result.Content,
+                    result.Relevance)).ToArray(),
+                results.Count == 0 ? "The knowledge base has no matching indexed passages." : null);
+
+        }
         private static string? Normalize(string? value)
             => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         
@@ -209,4 +242,15 @@ namespace NexaStore.Infrastructure.AI
         bool IsAvailable,
         int QuantityAvailable,
         string? Error);
+    public sealed record KnowledgeSearchToolResult(
+       IReadOnlyCollection<KnowledgePassageToolResult> Passages,
+       string? Error);
+
+    public sealed record KnowledgePassageToolResult(
+        string Title,
+        string Category,
+        string SourcePath,
+        int PageNumber,
+        string Content,
+        double Relevance);
 }

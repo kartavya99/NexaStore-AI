@@ -6,13 +6,13 @@ NexaStore is a personal learning project: a .NET 10 modular-monolith
 e-commerce application with a React storefront, built step by step to
 practice production-style backend development and to explore how AI features
 fit into a real application. It currently includes a complete commerce API,
-a responsive storefront, and Nexa AI, a local shopping assistant that answers
-from live catalog and inventory data.
+a responsive storefront, and Nexa AI, a shopping assistant that answers from
+live catalog and inventory data.
 
 ## Nexa AI assistant
 
-- Runs locally through Ollama (default model `qwen3.5:4b`) using
-  Microsoft.Extensions.AI
+- Runs on OpenAI (default) or a local Ollama model, selected through
+  configuration and built on Microsoft.Extensions.AI
 - Streams replies to the storefront over Server-Sent Events, with cancellation
 - Concise, balanced, and detailed response styles
 - Read-only tools for product search, product details, categories, and
@@ -65,25 +65,36 @@ The project is a hands-on way to work with:
 Create a `.env` file in the repository root:
 
 ```env
-POSTGRES_DB=nexastore
-POSTGRES_USER=nexastore
-POSTGRES_PASSWORD=<choose-a-password>
-# Optional, defaults to qwen3.5:4b
+POSTGRES_DB=
+POSTGRES_USER=
+POSTGRES_PASSWORD=
+AI_PROVIDER=OpenAI
+OPENAI_ENDPOINT=https://api.openai.com/v1
+OPENAI_MODEL=gpt-5.6-terra
+OPENAI_API_KEY=
+AI_REQUEST_TIMEOUT_SECONDS=120
+OLLAMA_ENDPOINT=http://ollama:11434
 OLLAMA_MODEL=qwen3.5:4b
 ```
 
-Then start everything:
+Then start everything with OpenAI:
 
 ```powershell
 docker compose up -d --build
 ```
 
-The first start downloads the Ollama model, which can take several minutes.
+To run fully locally with Ollama, set `AI_PROVIDER=Ollama` and start the
+`ollama` profile. The first start downloads the model, which can take several
+minutes.
+
+```powershell
+docker compose --profile ollama up -d --build
+```
 
 - Storefront: `http://localhost:5173`
 - API and Swagger: `http://localhost:5175/swagger`
 - PostgreSQL: `localhost:5432`
-- Ollama: `http://localhost:11434`
+- Ollama (with the `ollama` profile): `http://localhost:11434`
 
 ## Repository
 

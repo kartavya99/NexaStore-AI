@@ -20,8 +20,8 @@ import type {
 
 const suggestions = [
   "Show me AI-ready laptops with at least 16 GB VRAM.",
-  "Which products are suitable for running local LLMs?",
-  "What product categories are currently available?",
+  "What hardware does the local LLM guide recommend?",
+  "Summarize the return policy and cite the source.",
 ];
 
 const welcome: AssistantMessage = {
@@ -334,8 +334,8 @@ export function AssistantPanel({
             )}
           </div>
           <p className="mt-2 text-center text-[10px] text-slate-600">
-            Product and inventory facts use read-only live tools. Other answers
-            may be inaccurate.
+            Live commerce tools and cited knowledge-base documents ground
+            answers.
           </p>
         </form>
       </section>

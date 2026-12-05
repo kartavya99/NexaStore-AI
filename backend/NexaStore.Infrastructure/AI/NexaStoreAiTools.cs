@@ -189,7 +189,9 @@ namespace NexaStore.Infrastructure.AI
                     result.PageNumber,
                     result.Content,
                     result.Relevance)).ToArray(),
-                results.Count == 0 ? "The knowledge base has no matching indexed passages." : null);
+                 results.Count == 0
+                    ? "INSUFFICIENT_EVIDENCE: no passage met the configured grounding threshold. Say that the indexed documents do not establish the answer."
+                    : null);
 
         }
         private static string? Normalize(string? value)
@@ -252,5 +254,7 @@ namespace NexaStore.Infrastructure.AI
         string SourcePath,
         int PageNumber,
         string Content,
-        double Relevance);
+        double Relevance,
+        string RetrievalMethod,
+        string Citation);
 }

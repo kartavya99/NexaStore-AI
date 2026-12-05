@@ -188,7 +188,9 @@ namespace NexaStore.Infrastructure.AI
                     result.SoucePath,
                     result.PageNumber,
                     result.Content,
-                    result.Relevance)).ToArray(),
+                    result.Relevance,
+                    result.RetrievalMethod,
+                    result.Citation)).ToArray(),
                  results.Count == 0
                     ? "INSUFFICIENT_EVIDENCE: no passage met the configured grounding threshold. Say that the indexed documents do not establish the answer."
                     : null);

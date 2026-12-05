@@ -24,6 +24,8 @@ describe("AssistantPanel", () => {
         "cancellation",
         "product-tools",
         "inventory-tools",
+        "rag",
+        "citations",
       ],
       responseStyles: ["concise", "balanced", "detailed"],
     });
@@ -39,6 +41,9 @@ describe("AssistantPanel", () => {
       await screen.findByText("OpenAI · gpt-5.6-terra"),
     ).toBeInTheDocument();
     expect(screen.getByText("Cloud")).toBeInTheDocument();
+    expect(
+      screen.getByText(/answer from NexaStore’s indexed/i),
+    ).toBeInTheDocument();
   });
 
   it("does not render while closed", () => {
@@ -65,9 +70,9 @@ describe("AssistantPanel", () => {
     vi.mocked(streamAssistantResponse).mockImplementation(
       async (_messages, _responseStyle, onEvent) => {
         onEvent({
-          type: "delta",
-          sequence: 0,
-          content: "Searched the live product catalog",
+          type: "tool",
+          name: "search_products",
+          label: "Searched the live product catalog",
         });
         onEvent({
           type: "delta",
@@ -90,5 +95,31 @@ describe("AssistantPanel", () => {
       await screen.findByText("Searched the live product catalog"),
     ).toBeInTheDocument();
     expect(screen.getByText("I found two products.")).toBeInTheDocument();
+  });
+
+  it("renders assistant Markdown as semantic HTML", async () => {
+    vi.mocked(streamAssistantResponse).mockImplementation(
+      async (_messages, _responseStyle, onEvent) => {
+        onEvent({
+          type: "delta",
+          sequence: 0,
+          content: "### Policy summary\n\n- **14 days** for laptops.",
+        });
+        onEvent({ type: "done", requestId: "test", chunks: 1, elapsedMs: 50 });
+      },
+    );
+    const user = userEvent.setup();
+    render(<AssistantPanel open onClose={() => undefined} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Summarize the return policy and cite the source.",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Policy summary", level: 3 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("14 days").tagName).toBe("STRONG");
   });
 });

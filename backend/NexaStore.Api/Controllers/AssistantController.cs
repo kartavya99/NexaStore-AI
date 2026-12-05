@@ -19,7 +19,7 @@ namespace NexaStore.Api.Controllers
             options.Enabled,
             options.Provider,
             options.SelectedProvider.Model,
-            ["chat", "prompt-styles", "streaming", "cancellation", "product-tools", "inventory-tools"],
+            ["chat", "prompt-styles", "streaming", "cancellation", "product-tools", "inventory-tools", "hybrid-rag", "grounding-threshold", "citations", "markdown"],
             AssistantResponseStyles.All));
 
         [HttpPost("chat/stream")]
@@ -85,9 +85,9 @@ namespace NexaStore.Api.Controllers
             {
                 logger.LogError(exception, "AI provider {Provider }failed while streaming a response", options.Provider);
                 await WriteEventAsync(
-                    "error", 
-                    new { message = "Nexa AI couldn't reach the configured provider. Check its credentials, model access and connectivty." }, 
-                    cancellationToken);
+                    "error",
+                    new { message = "The configured AI provider could not complete this request. Check the server logs for authentication, model-access, request-compatibility, or connectivity details." },
+                    CancellationToken.None);
             }
         }
 

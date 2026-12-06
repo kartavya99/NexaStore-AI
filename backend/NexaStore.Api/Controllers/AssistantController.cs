@@ -19,7 +19,7 @@ namespace NexaStore.Api.Controllers
             options.Enabled,
             options.Provider,
             options.SelectedProvider.Model,
-            ["chat", "prompt-styles", "streaming", "cancellation", "product-tools", "inventory-tools", "hybrid-rag", "grounding-threshold", "citations", "markdown"],
+            ["chat", "prompt-styles", "streaming", "cancellation", "Mcp", "mcp-tool-discovery", "product-tools", "inventory-tools", "hybrid-rag", "grounding-threshold", "citations", "markdown"],
             AssistantResponseStyles.All));
 
         [HttpPost("chat/stream")]

@@ -14,6 +14,7 @@ using System.ClientModel;
 using System.ClientModel.Primitives;
 using NexaStore.Application.Knowledge;
 using NexaStore.Infrastructure.Knowledge;
+using NexaStore.Infrastructure.Mcp;
 
 namespace NexaStore.Infrastructure;
 
@@ -92,6 +93,22 @@ public static class DependencyInjection
                 npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(5), null);
                 npgsql.UseVector();
             }));
+    }
+
+    public static IServiceCollection AddMcpToolDiscovery(this IServiceCollection services, McpOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        options.Validation();
+        services.AddSingleton(options);
+        if(options.Enabled && options.UserForAssistant)
+        {
+            services.AddScoped<IAssistantToolProvider, McpAssistantToolProvide>();
+        }
+        else
+        {
+            services.AddScoped<IAssistantToolProvider, LocalAssistantToolProvider>();
+        }
+        return services;
     }
 
     public static IServiceCollection AddInfrastructure(
